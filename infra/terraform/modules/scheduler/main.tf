@@ -1,6 +1,10 @@
 variable "project_id" {}
 variable "region" {}
 variable "service_account_email" {}
+variable "db_host" {
+  description = "The IP address or host of the operational database"
+  default = "127.0.0.1"
+}
 
 resource "google_cloud_run_v2_job" "sql_extract_job" {
   name     = "sql-extract-job"
@@ -15,6 +19,10 @@ resource "google_cloud_run_v2_job" "sql_extract_job" {
         env {
           name  = "GCP_PROJECT"
           value = var.project_id
+        }
+        env {
+          name  = "DB_HOST"
+          value = var.db_host
         }
         env {
           name = "DB_PASS"

@@ -1,0 +1,19 @@
+config {
+  type: "table",
+  schema: "gold",
+  description: "Web events conversion funnel.",
+  tags: ["daily", "gold"],
+  bigquery: {
+    partitionBy: "event_date"
+  }
+}
+
+SELECT
+  DATE(event_timestamp) AS event_date,
+  COUNT(DISTINCT CASE WHEN event_name = 'page_view' THEN customer_id END) AS unique_visitors,
+  COUNT(DISTINCT CASE WHEN event_name = 'add_to_cart' THEN customer_id END) AS users_added_to_cart,
+  COUNT(DISTINCT CASE WHEN event_name = 'checkout' THEN customer_id END) AS users_checkout,
+  COUNT(DISTINCT CASE WHEN event_name = 'purchase' THEN customer_id END) AS users_purchased
+FROM
+  ${ref("web_events")}
+GROUP BY 1

@@ -1,5 +1,7 @@
-google-cloud-storage==2.10.0
-google-cloud-bigquery==3.11.4
-psycopg2-binary==2.9.7
-pandas==2.1.0
-SQLAlchemy==2.0.20
+google-cloud-storage>=2.10.0
+google-cloud-bigquery>=3.11.4
+psycopg2-binary>=2.9.7
+pandas>=2.1.0
+SQLAlchemy>=2.0.20
+structlog>=23.1.0
+tenacity>=8.2.3

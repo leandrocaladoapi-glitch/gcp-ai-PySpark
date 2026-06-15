@@ -1,0 +1,7 @@
+config {
+  type: "declaration",
+  database: "demo-project-id",
+  schema: "bronze",
+  name: "support_tickets_raw",
+  description: "Raw support tickets from Zendesk/Salesforce."
+}

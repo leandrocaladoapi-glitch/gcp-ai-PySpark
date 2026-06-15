@@ -1,0 +1,18 @@
+config {
+  type: "table",
+  schema: "gold",
+  description: "Daily payment failure rates.",
+  tags: ["daily", "gold"],
+  bigquery: {
+    partitionBy: "payment_date"
+  }
+}
+
+SELECT
+  DATE(created_at) AS payment_date,
+  COUNT(1) AS total_attempts,
+  SUM(CASE WHEN status = 'FAILED' THEN 1 ELSE 0 END) AS failed_attempts,
+  SAFE_DIVIDE(SUM(CASE WHEN status = 'FAILED' THEN 1 ELSE 0 END), COUNT(1)) AS failure_rate
+FROM
+  ${ref("payments")}
+GROUP BY 1

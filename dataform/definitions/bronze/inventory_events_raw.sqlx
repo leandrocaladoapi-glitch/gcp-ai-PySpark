@@ -1,0 +1,7 @@
+config {
+  type: "declaration",
+  database: "demo-project-id",
+  schema: "bronze",
+  name: "inventory_events_raw",
+  description: "Raw inventory events from Pub/Sub."
+}

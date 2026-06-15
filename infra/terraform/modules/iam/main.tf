@@ -36,6 +36,12 @@ resource "google_project_iam_member" "ai_bq_read" {
   member  = "serviceAccount:${google_service_account.ai_api_sa.email}"
 }
 
+resource "google_project_iam_member" "ai_bq_job_user" {
+  project = var.project_id
+  role    = "roles/bigquery.jobUser"
+  member  = "serviceAccount:${google_service_account.ai_api_sa.email}"
+}
+
 output "dataflow_sa_email" {
   value = google_service_account.dataflow_sa.email
 }

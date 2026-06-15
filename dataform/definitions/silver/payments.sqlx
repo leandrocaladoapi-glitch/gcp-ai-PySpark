@@ -1,0 +1,24 @@
+config {
+  type: "incremental",
+  schema: "silver",
+  uniqueKey: ["payment_id"],
+  description: "Cleaned payment data.",
+  tags: ["daily", "silver"],
+  bigquery: {
+    partitionBy: "DATE(created_at)"
+  }
+}
+
+WITH deduped AS (
+  SELECT
+    id AS payment_id,
+    customer_id,
+    amount,
+    status,
+    CAST(created_at AS TIMESTAMP) AS created_at,
+    ROW_NUMBER() OVER (PARTITION BY id ORDER BY updated_at DESC) as rn
+  FROM
+    ${ref("payments_raw")}
+  ${when(incremental(), `WHERE DATE(updated_at) >= DATE_SUB(CURRENT_DATE(), INTERVAL 3 DAY)`)}
+)
+SELECT * EXCEPT(rn) FROM deduped WHERE rn = 1

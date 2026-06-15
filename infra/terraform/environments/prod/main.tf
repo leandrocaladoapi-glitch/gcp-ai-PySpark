@@ -64,12 +64,17 @@ module "cloud_run" {
   source                = "../../modules/cloud_run"
   project_id            = var.project_id
   region                = var.region
-  service_account_email = module.iam.ai_api_sa_email # Changed to AI API SA
+  service_account_email = module.iam.ai_api_sa_email
 }
 
 module "scheduler" {
   source                = "../../modules/scheduler"
   project_id            = var.project_id
   region                = var.region
-  service_account_email = module.iam.dataflow_sa_email # Leave Dataflow/Job SA here or create a new one
+  service_account_email = module.iam.dataflow_sa_email
+}
+
+module "monitoring" {
+  source     = "../../modules/monitoring"
+  project_id = var.project_id
 }

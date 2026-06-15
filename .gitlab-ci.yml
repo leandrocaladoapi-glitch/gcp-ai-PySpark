@@ -1,57 +1,111 @@
 image: google/cloud-sdk:latest
 
 stages:
-  - lint
-  - test
-  - terraform
-  - build_docker
-  - dataform
+  - lint_test
+  - build
+  - terraform_plan
+  - terraform_apply
+  - deploy_dataform
+  - deploy_dataflow
 
 variables:
-  TF_ROOT: infra/terraform/environments/prod
-  TF_VAR_project_id: $GCP_PROJECT_ID
+  TF_ROOT: infra/terraform/environments
   PYTHONPATH: "."
+  # Assume these are provided via GitLab CI/CD Variables
+  # GCP_PROJECT_ID: "my-real-project-id"
+  # ARTIFACT_REGISTRY: "us-central1-docker.pkg.dev/my-real-project-id/my-repo"
 
-python_lint_test:
-  stage: lint
+.dev_rules:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+
+.prod_rules:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+lint_and_test:
+  stage: lint_test
   image: python:3.10-slim
   script:
-    - pip install flake8 pytest
+    - pip install flake8 pytest httpx black
+    - black --check apps/ pipelines/ scripts/
     - flake8 apps/ pipelines/ scripts/ --max-line-length=120
     - pip install -r apps/api/requirements.txt
     - pytest tests/
-
-tf_fmt:
-  stage: lint
-  image: hashicorp/terraform:1.5
-  script:
-    - terraform fmt -check -recursive infra/terraform
-
-tf_plan:
-  stage: terraform
-  image: hashicorp/terraform:1.5
-  script:
-    - cd $TF_ROOT
-    - terraform init
-    - terraform plan
-  only:
-    - main
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev"'
 
 build_api_docker:
-  stage: build_docker
+  stage: build
+  image: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
   services:
     - docker:dind
   script:
-    - cd apps/api
-    - docker build -t gcr.io/$GCP_PROJECT_ID/ai-assistant:latest .
-    # In a real pipeline, run docker push here
-  only:
-    - main
+    - gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+    - docker build -t $ARTIFACT_REGISTRY/ai-assistant:$CI_COMMIT_SHORT_SHA apps/api
+    - docker push $ARTIFACT_REGISTRY/ai-assistant:$CI_COMMIT_SHORT_SHA
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev"'
 
-dataform_compile:
-  stage: dataform
+terraform_plan_dev:
+  stage: terraform_plan
+  image: hashicorp/terraform:1.5
+  script:
+    - cd $TF_ROOT/dev
+    - terraform init
+    - terraform fmt -check -recursive ../..
+    - terraform validate
+    - terraform plan -out=tfplan
+  extends: .dev_rules
+
+terraform_apply_dev:
+  stage: terraform_apply
+  image: hashicorp/terraform:1.5
+  script:
+    - cd $TF_ROOT/dev
+    - terraform init
+    - terraform apply -auto-approve tfplan
+  extends: .dev_rules
+
+terraform_plan_prod:
+  stage: terraform_plan
+  image: hashicorp/terraform:1.5
+  script:
+    - cd $TF_ROOT/prod
+    - terraform init
+    - terraform fmt -check -recursive ../..
+    - terraform validate
+    - terraform plan -out=tfplan
+  extends: .prod_rules
+
+terraform_apply_prod:
+  stage: terraform_apply
+  image: hashicorp/terraform:1.5
+  script:
+    - cd $TF_ROOT/prod
+    - terraform init
+    - terraform apply -auto-approve tfplan
+  extends: .prod_rules
+  when: manual
+
+dataform_run_prod:
+  stage: deploy_dataform
   image: node:18
   script:
-    - npm i -g @dataform/cli
     - cd dataform
-    - dataform compile
+    - npm install
+    - npx @dataform/cli compile
+    - npx @dataform/cli run --tags "daily"
+  extends: .prod_rules
+  when: manual
+
+deploy_dataflow_prod:
+  stage: deploy_dataflow
+  image: python:3.10-slim
+  script:
+    - pip install -r pipelines/dataflow/requirements.txt
+    - cd pipelines/dataflow
+    - chmod +x deploy.sh
+    - ./deploy.sh $GCP_PROJECT_ID us-central1 $GCP_PROJECT_ID-dataflow-temp
+  extends: .prod_rules
+  when: manual
