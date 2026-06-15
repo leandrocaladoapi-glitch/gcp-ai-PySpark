@@ -11,9 +11,8 @@ stages:
 variables:
   TF_ROOT: infra/terraform/environments
   PYTHONPATH: "."
-  # Assume these are provided via GitLab CI/CD Variables
-  # GCP_PROJECT_ID: "my-real-project-id"
-  # ARTIFACT_REGISTRY: "us-central1-docker.pkg.dev/my-real-project-id/my-repo"
+  GCP_PROJECT_ID: "my-real-project-id"
+  ARTIFACT_REGISTRY: "us-central1-docker.pkg.dev/my-real-project-id/my-repo"
 
 .dev_rules:
   rules:
@@ -28,8 +27,8 @@ lint_and_test:
   image: python:3.10-slim
   script:
     - pip install flake8 pytest httpx black
-    - black --check apps/ pipelines/ scripts/
-    - flake8 apps/ pipelines/ scripts/ --max-line-length=120
+    - black --check apps/ pipelines/ scripts/ tests/
+    - flake8 apps/ pipelines/ scripts/ tests/ --max-line-length=120
     - pip install -r apps/api/requirements.txt
     - pytest tests/
   rules:

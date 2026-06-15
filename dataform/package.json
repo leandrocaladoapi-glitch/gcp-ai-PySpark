@@ -1,6 +1,6 @@
 {
   "name": "dataform-project",
   "dependencies": {
-    "@dataform/core": "2.9.0"
+    "@dataform/core": "3.0.59"
   }
 }

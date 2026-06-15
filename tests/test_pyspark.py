@@ -1,13 +1,15 @@
 import unittest
 from pyspark.sql import SparkSession
 
+
 class TestPySparkTransformations(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.spark = SparkSession.builder \
-            .appName("TestCustomerJourney") \
-            .master("local[2]") \
+        cls.spark = (
+            SparkSession.builder.appName("TestCustomerJourney")
+            .master("local[2]")
             .getOrCreate()
+        )
 
     @classmethod
     def tearDownClass(cls):
@@ -18,5 +20,6 @@ class TestPySparkTransformations(unittest.TestCase):
         df = self.spark.createDataFrame([{"test": 1}])
         self.assertEqual(df.count(), 1)
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     unittest.main()
