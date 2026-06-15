@@ -19,9 +19,7 @@ class LLMService:
             vertexai.init(project=settings.PROJECT_ID, location=settings.VERTEX_REGION)
             self.vertex_model = TextGenerationModel.from_pretrained("text-bison@001")
         except Exception as e:
-            logger.warning(
-                f"Vertex AI initialization failed. Using mocked fallback. {e}"
-            )
+            logger.warning(f"Vertex AI initialization failed. {e}")
             self.vertex_model = None
 
     def ask_openai(self, prompt: str) -> str:

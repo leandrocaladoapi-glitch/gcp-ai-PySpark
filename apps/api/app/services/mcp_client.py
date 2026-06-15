@@ -7,7 +7,7 @@ logger = structlog.get_logger(__name__)
 
 class MCPClient:
     def __init__(self):
-        # In a real environment, the MCP server URL would be injected.
+        # MCP server URL injected via environment variables.
         self.mcp_url = os.getenv("MCP_SERVER_URL", "http://localhost:8081/api/v1")
 
     def get_table_schema(self, dataset_id: str, table_id: str) -> str:
