@@ -1,0 +1,36 @@
+config {
+  type: "incremental",
+  schema: "silver",
+  uniqueKey: ["customer_id"],
+  description: "Cleaned customer data with deduping.",
+  tags: ["daily", "silver"],
+  bigquery: {
+    partitionBy: "DATE(created_at)"
+  }
+}
+
+WITH deduped AS (
+  SELECT
+    customer_id,
+    first_name,
+    last_name,
+    email, /* NOTE: Apply policy tags via terraform on this column */
+    phone,
+    CAST(created_at AS TIMESTAMP) AS created_at,
+    ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at DESC) as rn
+  FROM
+    ${ref("customers_raw")}
+  ${when(incremental(), `WHERE DATE(created_at) >= DATE_SUB(CURRENT_DATE(), INTERVAL 3 DAY)`)}
+)
+
+SELECT
+  customer_id,
+  first_name,
+  last_name,
+  email,
+  phone,
+  created_at
+FROM
+  deduped
+WHERE
+  rn = 1

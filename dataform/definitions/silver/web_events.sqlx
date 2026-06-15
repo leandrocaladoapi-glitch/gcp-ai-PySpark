@@ -1,0 +1,20 @@
+config {
+  type: "incremental",
+  schema: "silver",
+  description: "Cleaned streaming events.",
+  tags: ["hourly", "silver"],
+  bigquery: {
+    partitionBy: "DATE(event_timestamp)",
+    clusterBy: ["event_name"]
+  }
+}
+
+SELECT
+  event_id,
+  customer_id,
+  event_name,
+  CAST(event_timestamp AS TIMESTAMP) AS event_timestamp,
+  page_url
+FROM
+  ${ref("web_events_raw")}
+${when(incremental(), `WHERE DATE(event_timestamp) >= CURRENT_DATE()`)}

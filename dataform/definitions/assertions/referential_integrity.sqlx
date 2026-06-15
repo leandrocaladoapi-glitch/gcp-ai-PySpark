@@ -1,0 +1,14 @@
+config { type: "assertion" }
+
+-- Every customer_id in orders must exist in customers table
+SELECT
+  o.customer_id
+FROM
+  ${ref("orders")} o
+LEFT JOIN
+  ${ref("customers")} c
+ON
+  o.customer_id = c.customer_id
+WHERE
+  c.customer_id IS NULL
+  AND o.customer_id IS NOT NULL

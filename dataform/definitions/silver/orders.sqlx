@@ -1,0 +1,35 @@
+config {
+  type: "incremental",
+  schema: "silver",
+  uniqueKey: ["order_id"],
+  description: "Cleaned orders data with late-arriving handling.",
+  tags: ["daily", "silver"],
+  bigquery: {
+    partitionBy: "DATE(order_timestamp)",
+    clusterBy: ["customer_id", "status"]
+  }
+}
+
+WITH deduped AS (
+  SELECT
+    order_id,
+    customer_id,
+    CAST(total_amount AS NUMERIC) AS total_amount,
+    status,
+    CAST(order_timestamp AS TIMESTAMP) AS order_timestamp,
+    ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY order_timestamp DESC) as rn
+  FROM
+    ${ref("orders_raw")}
+  ${when(incremental(), `WHERE DATE(order_timestamp) >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY)`)}
+)
+
+SELECT
+  order_id,
+  customer_id,
+  total_amount,
+  status,
+  order_timestamp
+FROM
+  deduped
+WHERE
+  rn = 1

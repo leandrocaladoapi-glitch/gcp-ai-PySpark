@@ -1,0 +1,57 @@
+image: google/cloud-sdk:latest
+
+stages:
+  - lint
+  - test
+  - terraform
+  - build_docker
+  - dataform
+
+variables:
+  TF_ROOT: infra/terraform/environments/prod
+  TF_VAR_project_id: $GCP_PROJECT_ID
+  PYTHONPATH: "."
+
+python_lint_test:
+  stage: lint
+  image: python:3.10-slim
+  script:
+    - pip install flake8 pytest
+    - flake8 apps/ pipelines/ scripts/ --max-line-length=120
+    - pip install -r apps/api/requirements.txt
+    - pytest tests/
+
+tf_fmt:
+  stage: lint
+  image: hashicorp/terraform:1.5
+  script:
+    - terraform fmt -check -recursive infra/terraform
+
+tf_plan:
+  stage: terraform
+  image: hashicorp/terraform:1.5
+  script:
+    - cd $TF_ROOT
+    - terraform init
+    - terraform plan
+  only:
+    - main
+
+build_api_docker:
+  stage: build_docker
+  services:
+    - docker:dind
+  script:
+    - cd apps/api
+    - docker build -t gcr.io/$GCP_PROJECT_ID/ai-assistant:latest .
+    # In a real pipeline, run docker push here
+  only:
+    - main
+
+dataform_compile:
+  stage: dataform
+  image: node:18
+  script:
+    - npm i -g @dataform/cli
+    - cd dataform
+    - dataform compile

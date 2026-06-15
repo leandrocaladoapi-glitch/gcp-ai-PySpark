@@ -1,0 +1,7 @@
+config {
+  type: "declaration",
+  database: "demo-project-id",
+  schema: "bronze",
+  name: "orders_raw",
+  description: "Raw orders data landed from GCS."
+}

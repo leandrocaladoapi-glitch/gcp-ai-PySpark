@@ -1,0 +1,7 @@
+config {
+  type: "declaration",
+  database: "demo-project-id",
+  schema: "bronze",
+  name: "web_events_raw",
+  description: "Raw streaming events ingested via Dataflow."
+}

@@ -1,0 +1,21 @@
+config {
+  type: "table",
+  schema: "gold",
+  description: "Aggregated daily revenue ready for executive dashboards.",
+  tags: ["daily", "gold"],
+  bigquery: {
+    partitionBy: "order_date"
+  }
+}
+
+SELECT
+  DATE(order_timestamp) AS order_date,
+  COUNT(DISTINCT order_id) AS total_orders,
+  SUM(total_amount) AS total_revenue,
+  COUNT(DISTINCT customer_id) AS unique_customers
+FROM
+  ${ref("orders")}
+WHERE
+  status = 'COMPLETED'
+GROUP BY
+  order_date

@@ -1,0 +1,12 @@
+config { type: "assertion" }
+
+-- Ensure order_id is truly unique in silver
+SELECT
+  order_id,
+  COUNT(1) as cnt
+FROM
+  ${ref("orders")}
+GROUP BY
+  order_id
+HAVING
+  cnt > 1

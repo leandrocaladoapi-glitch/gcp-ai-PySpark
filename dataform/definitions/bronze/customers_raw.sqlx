@@ -1,0 +1,7 @@
+config {
+  type: "declaration",
+  database: "demo-project-id",
+  schema: "bronze",
+  name: "customers_raw",
+  description: "Raw customer data landed from GCS CSV files."
+}
